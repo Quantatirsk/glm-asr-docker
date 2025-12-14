@@ -1,0 +1,7 @@
+transformers==4.57.3
+fastapi>=0.124.4
+uvicorn[standard]>=0.38.0
+ffmpeg-python>=0.2.0
+python-multipart>=0.0.20
+torchaudio>=2.9.1
+pydub>=0.25.1

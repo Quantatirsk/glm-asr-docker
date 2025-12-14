@@ -1,0 +1,67 @@
+services:
+  asr-gpu0:
+    build: .
+    container_name: glm-asr-gpu0
+    restart: unless-stopped
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=0
+      - MODEL_ID=${MODEL_ID:-zai-org/GLM-ASR-Nano-2512}
+      - SILENCE_DB_THRESH=${SILENCE_DB_THRESH:--35dB}
+      - SILENCE_MIN_DURATION=${SILENCE_MIN_DURATION:-0.4}
+      - MAX_SEGMENT_LEN=${MAX_SEGMENT_LEN:-25.0}
+      - INFERENCE_WORKERS=${INFERENCE_WORKERS:-2}
+    volumes:
+      - hf-cache:/home/appuser/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+    networks:
+      - asr-net
+
+  asr-gpu1:
+    build: .
+    container_name: glm-asr-gpu1
+    restart: unless-stopped
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=1
+      - MODEL_ID=${MODEL_ID:-zai-org/GLM-ASR-Nano-2512}
+      - SILENCE_DB_THRESH=${SILENCE_DB_THRESH:--35dB}
+      - SILENCE_MIN_DURATION=${SILENCE_MIN_DURATION:-0.4}
+      - MAX_SEGMENT_LEN=${MAX_SEGMENT_LEN:-25.0}
+      - INFERENCE_WORKERS=${INFERENCE_WORKERS:-2}
+    volumes:
+      - hf-cache:/home/appuser/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["1"]
+              capabilities: [gpu]
+    networks:
+      - asr-net
+
+  nginx:
+    image: nginx:alpine
+    container_name: glm-asr-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - asr-gpu0
+      - asr-gpu1
+    networks:
+      - asr-net
+
+volumes:
+  hf-cache:
+
+networks:
+  asr-net:
+    driver: bridge
